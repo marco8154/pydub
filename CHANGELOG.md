@@ -1,6 +1,7 @@
 # Unreleased
 - Fix overlay volume adjustments when audio segments have different sample widths.
 - Avoid infinite loops when overlaying an empty segment with looping enabled
+- Fix negative scalar index `segment[-1]` returning empty audio instead of the final millisecond
 
 # v0.25.1
 - Fix crashing bug in new scipy-powered EQ effects
