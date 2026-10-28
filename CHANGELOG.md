@@ -3,6 +3,7 @@
 - Avoid infinite loops when overlaying an empty segment with looping enabled
 - Fix negative scalar index `segment[-1]` returning empty audio instead of the final millisecond
 - Preserve empty audio when applying built-in or optional SciPy frequency filters
+- Check extensible WAV subformats before reading samples as integer PCM.
 
 # v0.25.1
 - Fix crashing bug in new scipy-powered EQ effects
