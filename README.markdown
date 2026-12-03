@@ -215,6 +215,13 @@ Linux (using aptitude):
 apt-get install ffmpeg
 ```
 
+Linux (using zypper):
+
+```bash
+# ffmpeg
+zypper install ffmpeg
+```
+
 Windows:
 
 1. Download and extract libav from [Windows binaries provided here](http://builds.libav.org/windows/).
