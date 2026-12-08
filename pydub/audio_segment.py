@@ -710,8 +710,9 @@ class AudioSegment(object):
 
         read_ahead_limit = kwargs.get('read_ahead_limit', -1)
         if filename:
-            conversion_command += ["-i", filename]
-            # stdin is not required in this mode, can discard it
+            # stdin is not required in this mode: discard it, and tell
+            # ffmpeg/avconv not to wait for keyboard commands on it either
+            conversion_command += ["-nostdin", "-i", filename]
             stdin_parameter = subprocess.DEVNULL
             stdin_data = None
         else:
