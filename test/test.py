@@ -1915,6 +1915,38 @@ class NoWindowTests(unittest.TestCase):
             exported.close()
 
 
+class MidSideTests(unittest.TestCase):
+    """stereo_to_ms / ms_to_stereo used to raise NameError (no AudioSegment
+    in pydub.utils)."""
+
+    def setUp(self):
+        self.left = Sine(440).to_audio_segment(duration=100, volume=-12)
+        self.right = Sine(660).to_audio_segment(duration=100, volume=-18)
+        self.stereo = AudioSegment.from_mono_audiosegments(self.left,
+                                                           self.right)
+
+    def test_stereo_to_ms(self):
+        from pydub.utils import stereo_to_ms
+        ms = stereo_to_ms(self.stereo)
+        self.assertEqual(ms.channels, 2)
+        self.assertEqual(ms.frame_count(), self.stereo.frame_count())
+        mid, side = ms.split_to_mono()
+        self.assertEqual(mid.raw_data, self.left.overlay(self.right).raw_data)
+        self.assertEqual(side.raw_data,
+                         self.left.overlay(self.right.invert_phase()).raw_data)
+
+    def test_ms_to_stereo_round_trip(self):
+        from pydub.utils import ms_to_stereo, stereo_to_ms
+        stereo = ms_to_stereo(stereo_to_ms(self.stereo))
+        self.assertEqual(stereo.channels, 2)
+        self.assertEqual(stereo.frame_count(), self.stereo.frame_count())
+        # (L+R) + (L-R) = 2L, then -3 dB: each channel ends up about 3 dB louder
+        expected_gain = ratio_to_db(2 * db_to_float(-3))
+        left, right = stereo.split_to_mono()
+        self.assertAlmostEqual(left.dBFS - self.left.dBFS, expected_gain, delta=0.1)
+        self.assertAlmostEqual(right.dBFS - self.right.dBFS, expected_gain, delta=0.1)
+
+
 class FilterTests(unittest.TestCase):
 
     def setUp(self):
