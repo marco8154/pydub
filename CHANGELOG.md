@@ -1,13 +1,52 @@
-# Unreleased
-- Fix overlay volume adjustments when audio segments have different sample widths.
-- Avoid infinite loops when overlaying an empty segment with looping enabled
-- Fix negative scalar index `segment[-1]` returning empty audio instead of the final millisecond
-- Preserve empty audio when applying built-in or optional SciPy frequency filters
-- Check extensible WAV subformats before reading samples as integer PCM.
-- Fix decoding default 24-bit FLAC tracks in Matroska by using the structured sample format when ffprobe's stderr does not yield a bit depth.
-- Fix dynamic range compression staying attenuated after audio falls below the threshold (#617)
-- Preserve negative sample amplitudes when widening 24-bit PCM to 32 bits.
-- Clean up temporary export files when preparation, validation or converter startup fails.
+# v0.26.0 (unreleased)
+
+Python 3.13 and 3.14
+- Depend on `audioop-lts` on Python 3.13+ (#816, taconi)
+- Import the `pyaudioop` fallback relative to the package (#841, @McDic)
+- Replace the Python 2 `pyaudioop` fallback with a Python 3 implementation that matches the C `audioop` module, vectorised with NumPy when it is installed (`pyaudioop.py` and its tests from #883, @keithadler). `pydub.utils.audioop_backend` says which one is in use
+- Test on GitHub Actions instead of Travis CI/AppVeyor: Linux, macOS and Windows, Python 3.10 to 3.14, plus the whole suite against the pure-Python fallback on 3.13 and 3.14 (#910, @marco8154)
+
+Fixes
+- Fix overlay volume adjustments when audio segments have different sample widths (#889, @FanWu-ai)
+- Avoid infinite loops when overlaying an empty segment with looping enabled (#890, @FanWu-ai)
+- Fix negative scalar index `segment[-1]` returning empty audio instead of the final millisecond (#893, @nikhiljangid120)
+- Average multichannel samples before rounding when downmixing to mono (#894, @Alex0AI)
+- `speedup(playback_speed=1)` returns the audio unchanged (#895, @civilwarinfrance)
+- Preserve empty audio when applying built-in or optional SciPy frequency filters (#898, @civilwarinfrance)
+- Honour the pad byte after odd-sized WAV chunks (#880, @Mirochill)
+- Check extensible WAV subformats before reading samples as integer PCM (#896, @civilwarinfrance)
+- Fix decoding default 24-bit FLAC tracks in Matroska by using the structured sample format when ffprobe's stderr does not yield a bit depth (#891, @FanWu-ai)
+- Fix dynamic range compression staying attenuated after audio falls below the threshold (#892, @FanWu-ai)
+- Preserve negative sample amplitudes when widening 24-bit PCM to 32 bits (#897, @civilwarinfrance)
+- Pass `parameters` to ffmpeg before the output target in `from_file()` (#750, @pedrohml)
+- Reject WAV headers with unreasonable sample rate, channel count (more than 64) or bit depth (#879, @Mirochill; limit raised from 8 to 64 channels)
+- Clear error when `AudioSegment.converter` is not set (#878, @Mirochill)
+- Fix `NameError` in the stereo modes of `scipy_effects.eq()` (#907, @sarankumar1325; tests extended to +3/-3 dB)
+- Fix `stereo_to_ms()`/`ms_to_stereo()` (#707, @Ghostkeeper; same fix as #907, test added)
+- Remove the temporary file after playing with ffplay, also on Windows (#902, @tstehley; file closed before export)
+- Write tags when exporting wav (#791, @sagalpreet; sample width kept)
+- Play 32-bit audio as integers with pyaudio (#781, @hikali8; uses `pyaudio.paInt32`)
+- Discard stdin when ffmpeg reads from a file (#823, @Salmondx; also passes `-nostdin`)
+- Accept an int `bitrate` in `export()` (#786, @rwmnau)
+- Raise `ValueError` instead of using `assert` for a bad `chunk_size` in `detect_leading_silence()` (#876, @rxxbyy)
+- Replace bare `except:` clauses with specific exceptions (#882, @koteshyelamati)
+- Optional `PYDUB_NO_WINDOW=1` starts ffmpeg/ffprobe without a console window on Windows (#647, @creativegamer03; missing import added)
+- Fixes without an upstream pull request (@marco8154):
+  - Importing pydub no longer fails when `PATH` is unset; ffmpeg is looked up with `shutil.which` on first use
+  - `fade()`/`fade_out()`/`fade_in()` stay inside the segment and default to its start and end
+  - `remove_dc_offset()` clips instead of wrapping around
+  - 8-bit audio plays correctly with pyaudio
+  - `get_supported_codecs()` returns two empty sets when ffmpeg fails
+  - File names starting with `-` work with ffprobe
+  - File objects passed to pydub are no longer closed by it, and files it opens from a path are always closed again
+
+Behaviour changes
+- wav files loaded with `parameters` are decoded by ffmpeg, so the parameters take effect, and `from_file_using_temporary_files()` passes `parameters` before the output file (#704, @farisalasmary; its commit that moves `-ss`/`-t` before the input is left out because seeking in the input changes the decoded MP3 samples)
+- Open-ended slices like `segment[2:]` keep the frames of a final partial millisecond (#906, @BenjaminTay)
+- `export()` removes its temporary files when it fails before or while running ffmpeg (#900, @civilwarinfrance)
+
+Documentation
+- Typos and docstrings (#820, @suu-y; #778, @atsss), frame precision of `duration_seconds` (#908, @AmanBoronbaev), drop libav from the README (#777, @dakaugu), openSUSE install instructions (#909, @Avinesh)
 
 # v0.25.1
 - Fix crashing bug in new scipy-powered EQ effects
