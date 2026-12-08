@@ -12,18 +12,17 @@ from .utils import get_player_name, make_chunks
 
 def _play_with_ffplay(seg):
     PLAYER = get_player_name()
-    temp_file_name = None
+    # Only reserve the name here and close the file again. No handle may
+    # stay open (also not the one export() returns): Windows cannot remove
+    # a file that is still open.
+    with NamedTemporaryFile("w+b", suffix=".wav", delete=False) as f:
+        temp_file_name = f.name
     try:
-        with NamedTemporaryFile("w+b", suffix=".wav", delete=False) as f:
-            temp_file_name = f.name
-            seg.export(f.name, "wav")
-            subprocess.call([PLAYER, "-nodisp", "-autoexit", "-hide_banner", f.name])
+        seg.export(temp_file_name, "wav").close()
+        subprocess.call([PLAYER, "-nodisp", "-autoexit", "-hide_banner", temp_file_name])
     finally:
-        if not temp_file_name:
-            raise
-        else:
-            if os.path.exists(temp_file_name):
-                os.remove(temp_file_name)
+        if os.path.exists(temp_file_name):
+            os.remove(temp_file_name)
 
 def _play_with_pyaudio(seg):
     import pyaudio
