@@ -25,6 +25,7 @@ except ImportError:
     izip = zip
 
 from .utils import (
+    CREATE_NO_WINDOW,
     _fd_or_path_or_tempfile,
     db_to_float,
     ratio_to_db,
@@ -659,7 +660,7 @@ class AudioSegment(object):
 
         with open(os.devnull, 'rb') as devnull:
             if NO_WINDOW:
-                p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+                p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW)
             else:
                 p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         p_out, p_err = p.communicate()
@@ -823,11 +824,11 @@ class AudioSegment(object):
         if NO_WINDOW:
             p = subprocess.Popen(conversion_command, stdin=stdin_parameter,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 creationflags=subprocess.CREATE_NO_WINDOW)
+                                 creationflags=CREATE_NO_WINDOW)
         else:
             p = subprocess.Popen(conversion_command, stdin=stdin_parameter,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            
+
         p_out, p_err = p.communicate(input=stdin_data)
 
         if p.returncode != 0 or len(p_out) == 0:
@@ -1031,10 +1032,10 @@ class AudioSegment(object):
         # read stdin / write stdout
         with open(os.devnull, 'rb') as devnull:
             if NO_WINDOW:
-                p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+                p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW)
             else:
                 p = subprocess.Popen(conversion_command, stdin=devnull, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                
+
         p_out, p_err = p.communicate()
 
         log_subprocess_output(p_out)

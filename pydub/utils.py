@@ -6,6 +6,12 @@ import os
 import re
 import sys
 from subprocess import Popen, PIPE
+try:
+    # Windows only: start ffmpeg/ffprobe without a console window
+    from subprocess import CREATE_NO_WINDOW
+except ImportError:
+    # elsewhere Popen only accepts creationflags=0
+    CREATE_NO_WINDOW = 0
 from math import log, ceil
 from tempfile import TemporaryFile
 from warnings import warn

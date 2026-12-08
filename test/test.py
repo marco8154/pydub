@@ -1877,6 +1877,44 @@ class WavExportWithTagsTests(unittest.TestCase):
                 os.unlink(path)
 
 
+class NoWindowTests(unittest.TestCase):
+    """PYDUB_NO_WINDOW=1 must work on every platform (it only has an
+    effect on Windows)."""
+
+    def setUp(self):
+        from unittest import mock
+        from pydub import audio_segment, utils
+        for module in (audio_segment, utils):
+            patcher = mock.patch.object(module, 'NO_WINDOW', True)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_creation_flag(self):
+        from pydub import utils
+        if sys.platform == 'win32':
+            self.assertEqual(utils.CREATE_NO_WINDOW, 0x08000000)
+        else:
+            self.assertEqual(utils.CREATE_NO_WINDOW, 0)
+
+    def test_probe_decode_and_export(self):
+        from pydub.utils import mediainfo_json
+        mp3_file = os.path.join(data_dir, 'test1.mp3')
+
+        info = mediainfo_json(mp3_file)
+        self.assertIn('audio', [s['codec_type'] for s in info['streams']])
+
+        seg = AudioSegment.from_file(mp3_file)[:500]
+        self.assertEqual(len(seg), 500)
+        seg = AudioSegment.from_file_using_temporary_files(mp3_file)[:500]
+        self.assertEqual(len(seg), 500)
+
+        exported = seg.export(format='mp3')
+        try:
+            self.assertGreater(len(exported.read()), 0)
+        finally:
+            exported.close()
+
+
 class FilterTests(unittest.TestCase):
 
     def setUp(self):
