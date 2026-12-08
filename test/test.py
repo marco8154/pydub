@@ -1575,7 +1575,7 @@ class NoConverterTests(unittest.TestCase):
         AudioSegment.converter = None
         func = partial(AudioSegment.from_file, self.mp3_file, format="mp3")
 
-        with self.assertRaisesRegexp(OSError, "AudioSegment.converter is not set"):
+        with self.assertRaisesRegex(OSError, "AudioSegment.converter is not set"):
             func()
 
     def test_init_AudioSegment_data_buffer(self):
