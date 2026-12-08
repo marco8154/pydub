@@ -136,5 +136,39 @@ class LeadingDashFileNameTests(unittest.TestCase):
                     self.assertEqual(command[-len(expected):], expected)
 
 
+class CallerFileHandleTests(unittest.TestCase):
+    """File objects passed in belong to the caller and must stay open."""
+
+    def test_from_file_leaves_the_file_open(self):
+        for name, format in (("test1.wav", "wav"), ("test1.mp3", "mp3")):
+            with open(os.path.join(data_dir, name), "rb") as f:
+                seg = audio_segment.AudioSegment.from_file(f, format=format)
+                self.assertFalse(f.closed)
+                f.seek(0)
+                again = audio_segment.AudioSegment.from_file(f, format=format)
+                self.assertEqual(again.raw_data, seg.raw_data)
+
+    def test_mediainfo_json_leaves_the_file_open(self):
+        with open(os.path.join(data_dir, "test1.mp3"), "rb") as f:
+            info = utils.mediainfo_json(f)
+            self.assertFalse(f.closed)
+        self.assertIn("audio", [s["codec_type"] for s in info["streams"]])
+
+    def test_only_files_opened_here_are_closed(self):
+        path = os.path.join(data_dir, "test1.wav")
+        fd, close_fd = utils._fd_or_path_or_tempfile(path, "rb",
+                                                     tempfile=False)
+        try:
+            self.assertTrue(close_fd)
+        finally:
+            fd.close()
+
+        with open(path, "rb") as f:
+            fd, close_fd = utils._fd_or_path_or_tempfile(f, "rb",
+                                                         tempfile=False)
+            self.assertIs(fd, f)
+            self.assertFalse(close_fd)
+
+
 if __name__ == "__main__":
     unittest.main()
