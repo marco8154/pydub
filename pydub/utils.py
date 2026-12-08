@@ -12,9 +12,12 @@ from warnings import warn
 from functools import wraps
 
 try:
+    # stdlib on Python <= 3.12, or the audioop-lts backport on 3.13+
     import audioop
+    audioop_backend = "audioop"
 except ImportError:
     from . import pyaudioop as audioop
+    audioop_backend = "pyaudioop"
 
 if sys.version_info >= (3, 0):
     basestring = str
