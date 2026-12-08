@@ -137,7 +137,34 @@ class LeadingDashFileNameTests(unittest.TestCase):
 
 
 class CallerFileHandleTests(unittest.TestCase):
-    """File objects passed in belong to the caller and must stay open."""
+    """File objects passed in belong to the caller and must stay open;
+    files pydub opens from a path must be closed again."""
+
+    def test_files_opened_from_a_path_are_closed(self):
+        opened = []
+
+        def tracking_open(*args, **kwargs):
+            f = open(*args, **kwargs)
+            opened.append(f)
+            return f
+
+        raw = dict(sample_width=2, frame_rate=32000, channels=2)
+        cases = [
+            ("test1.wav", {}),
+            ("test1.wav", {"format": "wav"}),
+            ("test1.wav", {"start_second": 1, "duration": 1}),
+            ("test1.mp3", {}),
+            ("test1.raw", dict(raw, format="raw")),
+            ("test1.raw", dict(raw, format="raw", start_second=1)),
+        ]
+        with mock.patch.object(utils, "open", tracking_open, create=True):
+            for name, kwargs in cases:
+                del opened[:]
+                audio_segment.AudioSegment.from_file(
+                    os.path.join(data_dir, name), **kwargs)
+                self.assertTrue(opened, (name, kwargs))
+                for f in opened:
+                    self.assertTrue(f.closed, (name, kwargs))
 
     def test_from_file_leaves_the_file_open(self):
         for name, format in (("test1.wav", "wav"), ("test1.mp3", "mp3")):
