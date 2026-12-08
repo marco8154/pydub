@@ -31,7 +31,9 @@ def _play_with_pyaudio(seg):
     if seg.sample_width != 4:
         format = p.get_format_from_width(seg.sample_width)
     else:
-        format = pyaudio._portaudio.paInt32
+        # get_format_from_width(4) means paFloat32, but pydub's 32-bit
+        # samples are integers
+        format = pyaudio.paInt32
     stream = p.open(format=format,
                     channels=seg.channels,
                     rate=seg.frame_rate,
