@@ -7,13 +7,24 @@ on:
 
 jobs:
   test:
-    name: py${{ matrix.python-version }} on ${{ matrix.os }}
+    name: py${{ matrix.python-version }} on ${{ matrix.os }}${{ matrix.audioop == 'pure-Python' && ' (pure-Python audioop)' || '' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        # "C": the stdlib audioop (<= 3.12) or the audioop-lts wheel (3.13+)
+        audioop: ["C"]
+        # Python 3.13+ without audioop-lts: pydub falls back to
+        # pydub/pyaudioop.py, and the whole suite runs against it.
+        include:
+          - {os: ubuntu-latest, python-version: "3.13", audioop: pure-Python}
+          - {os: ubuntu-latest, python-version: "3.14", audioop: pure-Python}
+          - {os: macos-latest, python-version: "3.13", audioop: pure-Python}
+          - {os: macos-latest, python-version: "3.14", audioop: pure-Python}
+          - {os: windows-latest, python-version: "3.13", audioop: pure-Python}
+          - {os: windows-latest, python-version: "3.14", audioop: pure-Python}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -38,11 +49,24 @@ jobs:
         run: ffmpeg -version | head -n 1
 
       # Installing the package also checks that its dependencies resolve,
-      # including audioop-lts on Python 3.13+.
-      - name: Install pydub
-        run: python -m pip install .
-      - name: Show audioop module
-        run: python -c "import pydub.utils as u; print(u.audioop)"
+      # including audioop-lts on Python 3.13+. numpy and scipy are optional
+      # (vectorised pyaudioop, pydub.scipy_effects); install them so those
+      # tests run instead of being skipped.
+      - name: Install pydub, numpy and scipy
+        run: python -m pip install . numpy scipy
+      - name: Remove audioop-lts
+        if: matrix.audioop == 'pure-Python'
+        run: python -m pip uninstall -y audioop-lts
+      - name: Check the audioop backend
+        shell: bash
+        run: >-
+          python -c "import sys, pydub.utils as u;
+          print(u.audioop_backend, u.audioop);
+          assert u.audioop_backend == sys.argv[1], u.audioop_backend"
+          ${{ matrix.audioop == 'pure-Python' && 'pyaudioop' || 'audioop' }}
+
+      - name: Compile with warnings as errors
+        run: python -W error -m compileall -q pydub test
 
       - name: Run tests
-        run: python test/test.py
+        run: python -m unittest discover -s test -v
