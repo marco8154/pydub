@@ -1849,6 +1849,34 @@ class PCM24ConversionTests(unittest.TestCase):
             self.assert_pcm(seg, channels, converted)
 
 
+class WavExportWithTagsTests(unittest.TestCase):
+
+    def test_tags_are_written_and_sample_width_is_kept(self):
+        from pydub.utils import mediainfo_json
+
+        base = Sine(440).to_audio_segment(duration=100)
+        for sample_width in (1, 2, 4):
+            seg = base.set_sample_width(sample_width)
+            with NamedTemporaryFile('w+b', suffix='.wav', delete=False) as tmp:
+                path = tmp.name
+            try:
+                seg.export(path, format='wav',
+                           tags={'title': 'pydub', 'artist': 'jiaaro'}).close()
+
+                tags = mediainfo_json(path)['format'].get('tags', {})
+                tags = dict((key.lower(), value) for key, value in tags.items())
+                self.assertEqual(tags.get('title'), 'pydub')
+                self.assertEqual(tags.get('artist'), 'jiaaro')
+
+                exported = AudioSegment.from_wav(path)
+                self.assertEqual(exported.sample_width, sample_width)
+                self.assertEqual(exported.channels, seg.channels)
+                self.assertEqual(exported.frame_rate, seg.frame_rate)
+                self.assertEqual(exported.raw_data, seg.raw_data)
+            finally:
+                os.unlink(path)
+
+
 class FilterTests(unittest.TestCase):
 
     def setUp(self):

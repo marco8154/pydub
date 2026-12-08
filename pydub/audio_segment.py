@@ -959,6 +959,13 @@ class AudioSegment(object):
         if codec is None:
             codec = self.DEFAULT_CODECS.get(format, None)
 
+        if codec is None and format == "wav":
+            # ffmpeg's wav muxer defaults to 16 bit; keep the sample width
+            if self.sample_width == 1:
+                codec = "pcm_u8"
+            else:
+                codec = "pcm_s%dle" % (8 * self.sample_width)
+
         if cover is not None:
             if cover.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff')) and format == "mp3":
                 conversion_command.extend(["-i", cover, "-map", "0", "-map", "1", "-c:v", "mjpeg"])
