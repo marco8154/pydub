@@ -83,6 +83,15 @@ class PyAudioPlaybackTests(unittest.TestCase):
         self.assertEqual(format, fake.paInt16)
         self.assertEqual(played, seg.raw_data)
 
+    def test_8_bit_samples_are_converted_to_unsigned(self):
+        seg = Sine(440).to_audio_segment(duration=600).set_sample_width(1)
+        fake, format, played = self.play(seg)
+        self.assertEqual(format, fake.paUInt8)
+        # signed -> unsigned: add 128, i.e. flip the top bit of every byte
+        self.assertEqual(played, bytes(b ^ 0x80 for b in seg.raw_data))
+        self.assertEqual(bytes(b ^ 0x80 for b in [0x80, 0xFF, 0x00, 0x7F]),
+                         b"\x00\x7f\x80\xff")
+
     def test_32_bit_samples_are_played_as_integers(self):
         seg = Sine(440).to_audio_segment(duration=600).set_sample_width(4)
         fake, format, played = self.play(seg)
