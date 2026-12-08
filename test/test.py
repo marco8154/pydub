@@ -397,6 +397,27 @@ class AudioSegmentTests(unittest.TestCase):
         with self.assertRaises(CouldntDecodeError):
             AudioSegment(wav_data)
 
+    def test_wav_with_many_channels_loads(self):
+        import wave
+        for channels in (16, 64):
+            stream = BytesIO()
+            writer = wave.open(stream, 'wb')
+            writer.setnchannels(channels)
+            writer.setsampwidth(2)
+            writer.setframerate(8000)
+            writer.writeframes(b'\x01\x00' * channels * 3)
+            writer.close()
+
+            seg = AudioSegment(stream.getvalue())
+            self.assertEqual(seg.channels, channels)
+            self.assertEqual(seg.frame_count(), 3)
+
+    def test_wav_with_more_than_64_channels_fails(self):
+        wav_data = self._wav_header_with(22, struct.pack('<H', 65))
+
+        with self.assertRaises(CouldntDecodeError):
+            AudioSegment(wav_data)
+
     def test_24_bit_audio(self):
         path24 = os.path.join(data_dir, 'test1-24bit.wav')
         seg24 = AudioSegment._from_safe_wav(path24)

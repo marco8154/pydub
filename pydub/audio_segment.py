@@ -89,7 +89,9 @@ WavData = namedtuple('WavData', ['audio_format', 'channels', 'sample_rate',
                                  'bits_per_sample', 'raw_data'])
 
 MAX_WAV_SAMPLE_RATE = 384000
-MAX_WAV_CHANNELS = 8
+# Enough for multichannel and higher-order ambisonics recordings; the
+# limit only exists to reject corrupt headers.
+MAX_WAV_CHANNELS = 64
 MAX_WAV_BITS_PER_SAMPLE = 64
 
 
